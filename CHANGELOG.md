@@ -1,3 +1,15 @@
+# Unreleased
+
+- Add workspace and study command search, report find, recent projects, window
+  switching, table copying, assembly focus and standard camera views.
+- Filter and reorder the design shortlist, copy comparisons and inspect
+  failed checks even when a search returns no designs.
+- Add adjustable load sweeps in the desktop and CLI and selectable mesh sampling.
+- Reduce repeated catalog, search, CAD projection and hidden report work.
+- Fix shared stage data when the same gear pair appears twice. Recalculate
+  affected designs and regenerate their exports. First-stage speed, torque,
+  printed bore, shaft checks and bill of materials can change under the same ID.
+
 # 1.0.0rc13 — 2026-10-07
 
 - Publish a complete Windows x64 installer executable and portable archive.

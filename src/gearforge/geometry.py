@@ -255,10 +255,9 @@ Contact with bearings/shafts and ring mounting is expected and labeled separatel
 CAD checks are static only; full-cycle tooth contact remains unvalidated.
 """
     result = []
-    for i, a in enumerate(parts):
-        ba = a.shape.val().BoundingBox()
-        for b in parts[i+1:]:
-            bb = b.shape.val().BoundingBox()
+    bounded = [(part, part.shape.val().BoundingBox()) for part in parts]
+    for i, (a, ba) in enumerate(bounded):
+        for b, bb in bounded[i+1:]:
             if ba.xmax <= bb.xmin or bb.xmax <= ba.xmin or ba.ymax <= bb.ymin or bb.ymax <= ba.ymin or ba.zmax <= bb.zmin or bb.zmax <= ba.zmin:
                 continue
             overlap = a.shape.val().intersect(b.shape.val()).Volume()

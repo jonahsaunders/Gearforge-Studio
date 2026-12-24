@@ -2,7 +2,7 @@
 import re
 
 from PySide6.QtCore import QEvent
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QTextCursor, QTextDocument
 from PySide6.QtWidgets import QTextBrowser, QWidget
 
 
@@ -54,6 +54,26 @@ class ChartWidget(QWidget):
 
 class ReportBrowser(QTextBrowser):
     """Style the in-app report independently of its printable HTML export."""
+    def find_wrapped(self, text, backwards=False):
+        """Wrap once and leave the reader's position intact if there is no match."""
+        if not text:
+            cursor = self.textCursor()
+            cursor.clearSelection()
+            self.setTextCursor(cursor)
+            return False
+        flags = QTextDocument.FindBackward if backwards else QTextDocument.FindFlags()
+        match = self.document().find(text, self.textCursor(), flags)
+        if match.isNull():
+            edge = QTextCursor(self.document())
+            if backwards:
+                edge.movePosition(QTextCursor.End)
+            match = self.document().find(text, edge, flags)
+        if match.isNull():
+            return False
+        self.setTextCursor(match)
+        self.ensureCursorVisible()
+        return True
+
     def setHtml(self, source):
         self._report_source = source
         self._render_report()

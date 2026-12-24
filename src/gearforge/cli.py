@@ -174,6 +174,14 @@ def main(argv=None):
     search.add_argument("--catalog",type=Path)
     search.add_argument("--out",type=Path,required=True)
     search.add_argument("--limit",type=int,default=60)
+    sweep = subs.add_parser("sweep", help="Recalculate a candidate and test a load over its speed range")
+    sweep.add_argument("project", type=Path)
+    sweep.add_argument("--catalog", type=Path)
+    sweep.add_argument("--candidate", default="best")
+    sweep.add_argument("--limit", type=int, default=60)
+    sweep.add_argument("--points", type=int, default=25, help="Number of speed samples (2–200)")
+    sweep.add_argument("--load-nm", type=float, help="Test output torque in N·m (default is the project requirement)")
+    sweep.add_argument("--out", type=Path, required=True)
     qualify = subs.add_parser("qualify",help="Write a production-readiness assessment; exit 2 means not qualified")
     qualify.add_argument("project",type=Path)
     qualify.add_argument("--catalog",type=Path)
@@ -345,6 +353,14 @@ def main(argv=None):
         if not result.candidates:raise ValueError("No feasible design. Run search to inspect rejection counts.")
         candidate = result.candidates[0] if args.candidate == "best" else next((c for c in result.candidates if c.id == args.candidate),None)
         if candidate is None:raise ValueError("Candidate not found in current recalculation")
+        if args.command == "sweep":
+            from .simulation import operating_sweep
+            if args.out.exists() or args.out.is_symlink():
+                raise FileExistsError("Sweep output already exists")
+            sweep = operating_sweep(candidate, project.requirements, args.points, load_nm=args.load_nm)
+            atomic_text(args.out, json.dumps({"sweep": sweep, "sampled_mesh_check": None}, indent=2, allow_nan=False))
+            print(f"{candidate.id} · {args.points} operating points written to {args.out}")
+            return 0
         if args.command == "qualify":
             from .qualification import production_assessment
             assessment=production_assessment(candidate,project.requirements,project.profile)

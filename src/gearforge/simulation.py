@@ -100,14 +100,16 @@ def operating_point(c: Candidate, req: Requirements, input_rpm: float, load_nm: 
             "status": "Load met" if available >= load else "Overload", "stages": stages}
 
 
-def operating_sweep(c: Candidate, req: Requirements, points=25):
+def operating_sweep(c: Candidate, req: Requirements, points=25, *, load_nm=None):
     if not isinstance(points, int) or not 2 <= points <= 200:
         raise ValueError("Sweep requires 2–200 points")
     curve = sorted(req.motor_curve)
     lo, hi = (curve[0][0], curve[-1][0]) if curve else (max(.1,req.input_rpm*.25), min(100000., req.input_rpm*2))
     lo = max(.1, lo)
-    return {"candidate_id": c.id, "method": "Quasi-static, constant stage efficiencies; no inertia or thermal solver. Motor torque is interpolated only within supplied curve; otherwise constant torque is assumed.",
-            "points": [operating_point(c, req, lo+(hi-lo)*i/(points-1)) for i in range(points)]}
+    load = req.output_torque_nm if load_nm is None else finite(load_nm, "Output load", 0, 100000)
+    return {"candidate_id": c.id, "test_load_nm": load, "project_load_nm": req.output_torque_nm,
+            "method": "Quasi-static, constant stage efficiencies; no inertia or thermal solver. Motor torque is interpolated only within supplied curve; otherwise constant torque is assumed.",
+            "points": [operating_point(c, req, hi if i == points - 1 else lo+(hi-lo)*i/(points-1), load) for i in range(points)]}
 
 
 def sampled_mesh_check(candidate: dict, requirements: dict, profile: dict, samples=12):

@@ -11,8 +11,11 @@ QLabel#brand { font-size:17pt; font-weight:600; }
 QLabel#title { font-size:19pt; font-weight:600; }
 QLabel#eyebrow { font-weight:600; }
 QLabel#metricValue { font-size:17pt; font-weight:600; }
-QFrame#card { border:1px solid palette(mid); border-radius:6px; }
-QListWidget#nav::item { padding:12px 8px; }
+QFrame#card { background:palette(base); border-radius:8px; }
+QListWidget#nav { background:transparent; }
+QListWidget#nav::item:selected { color:palette(highlighted-text); background:palette(highlight); border-radius:7px; }
+QListWidget#nav::item:hover:!selected { background:palette(alternate-base); border-radius:7px; }
+QListWidget#nav::item { padding:9px 8px; }
 QTableWidget::item { padding:4px; }
 """
 

@@ -2,7 +2,17 @@
 
 [Back to the overview](../README.md) · [User guide](USER_GUIDE.md)
 
-These are unmodified captures of the **current development app after 1.0.0rc12**, running on Windows with Qt’s offscreen platform, light appearance and Segoe UI. All views use the repository’s example files. Native controls and fonts vary by platform. Click an image to inspect it at full resolution.
+## Development workspace
+
+The [12:1 hybrid example](../examples/12-to-1-hybrid.gearforge) in the current branch, rendered on Linux using Qt offscreen. The second view uses **Focus Assembly** with the housing hidden and a small amount of separation.
+
+![Light Design workspace with the assembly and shortlist](../screenshots/studio-design.png)
+
+![Dark assembly focus view with separate shafts and bearings](../screenshots/studio-focus.png)
+
+## Earlier gallery
+
+The following 19 captures show the first desktop pass on Windows with Qt’s offscreen platform, light appearance and Segoe UI. All views use the repository’s example files. Native controls and fonts vary by platform. Click an image to inspect it at full resolution.
 
 All 19 images were refreshed during the [desktop interface audit](GUI_AUDIT.md). Their example inputs, dimensions and hashes are recorded in [captures-all.json](../screenshots/captures-all.json). These are not screenshots of a released macOS bundle.
 

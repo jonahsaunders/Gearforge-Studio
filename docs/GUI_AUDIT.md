@@ -1,5 +1,86 @@
 # Desktop interface audit against Apple’s Human Interface Guidelines
 
+## Second pass
+
+December 24, 2026 · Development changes after [9052719](https://github.com/jonahsaunders/Gearforge-Studio/commit/905271954bf54fafc3950d73a349eb7dc8030311)
+
+The [design and focus screenshots](GALLERY.md#development-workspace) show the
+same 12:1 hybrid example. The [user guide](USER_GUIDE.md#windows-appearance-and-keyboard-controls)
+lists the new shortcuts and the simulation controls.
+
+| Apple guidance | How to check this build |
+| --- | --- |
+| [Designing for macOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-macos) | Open several studies, switch documents from Window and revisit a project through File → Open Recent. Use Clear Menu to forget the paths. |
+| [Sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars) | Use the labeled workspace icons or Cmd/Ctrl+1–5. Hide the sidebar independently or use Focus Assembly to reserve more space for CAD. |
+| [Keyboards](https://developer.apple.com/design/human-interface-guidelines/keyboards) | Use Cmd/Ctrl+Shift+P to find an enabled command, a study section or a labeled field. Use Cmd/Ctrl+F for the catalog and reports. Check Return, Escape, selection and table copying. |
+| [Focus and selection](https://developer.apple.com/design/human-interface-guidelines/focus-and-selection) | Order and filter a multiselection. Confirm the active design follows its identity, hidden rows cannot enter comparisons, and an empty selection clears the inspector. |
+| [Progress indicators](https://developer.apple.com/design/human-interface-guidelines/progress-indicators) | Run and cancel a job. The progress row appears only during work. Change inputs during a search and check that late results stay unavailable. |
+| [Color](https://developer.apple.com/design/human-interface-guidelines/color) | Switch appearances and increase text size. Confirm the sidebar symbols and metrics follow palette changes and the sweep states how many points meet the load in text. |
+
+### Calculation correction
+
+Repeated gear pairs previously shared a single mutable stage inside a train.
+That could replace the first stage’s speed, torque or printed bore with the
+second stage’s values. Recalculate any affected designs, check the shaft fits
+and replace prior exports. A matching candidate ID alone cannot distinguish
+the two calculations.
+
+Across all seven bundled gearbox examples, 239 displayed designs retained
+their ordered IDs, with unchanged evaluation and rejection counts. The
+commercial example has one corrected design and the helical example has five.
+In those helical designs the first printed driver now matches its 8 mm input
+shaft, while the next driver keeps its 10 mm bore. Regression tests check
+separate stage loads, bore assignment and bill of materials entries.
+
+### Performance verification
+
+These are local Linux measurements from Python 3.12.16, PySide6 Essentials
+6.11.3 and Qt offscreen. The same benchmark script ran against the baseline
+and the revised source using a shared 32,738-triangle preview. The last desktop tests
+were still running during the comparison. Values are medians of elapsed time, with
+different workloads measured separately. They do not predict Mac frame rates.
+
+| Operation | Runs | Before | After |
+| --- | ---: | ---: | ---: |
+| Default search, 5,608 combinations | 3 | 4,259 ms | 2,498 ms |
+| Select another design, synchronous work | 12 | 288 ms | 1.6 ms |
+| Filter 5,000 added catalog rows, synchronous work | 6 | 437 ms | 7.2 ms |
+| Render one CAD frame, 840 × 400 | 9 | 838 ms | 227 ms |
+| Render one 2D layout frame, 840 × 400 | 9 | 28.3 ms | 20.7 ms |
+
+Selection now defers report layout and the operating sweep until the relevant
+workspace opens. Catalog filtering uses an in-memory text index and a Qt model
+that supplies cells on demand. The two synchronous measurements exclude later
+painting. CAD shading reuses part-local geometry and normals. The 2D layout
+timing varied between runs. Under heavier concurrent load it went from 38.6 ms
+to 43.6 ms, so these measurements do not establish a consistent 2D speedup.
+
+Run the benchmark from the source directory after installing dependencies.
+
+```bash
+PYTHONPATH=src QT_QPA_PLATFORM=offscreen python scripts/benchmark_desktop.py --cad
+```
+
+Use the same script with the other checkout’s source on `PYTHONPATH` to compare
+builds. CAD construction is outside the timed section. The optional
+`--preview FILE` accepts a local JSON result from `build_preview` for the
+default candidate. The script checks its ID before measuring.
+
+### Scope of the checks
+
+The existing suite passed 424 tests, including real CAD export, STEP
+reimport and sampled tooth intersections. Twenty new cases passed across
+the desktop, engine and CLI runs. The desktop render audit covers 224 views across five main workspaces and
+51 sections in nine study editors, using light and dark palettes at 100% and
+130% text. Automated coverage includes the command finder, all nine report
+search bars, stale worker results, project snapshots, failed job setup,
+selection, comparison, catalog sorting, clipboard access, camera views and
+the CLI sweep. See the native Mac acceptance checklist below. Offscreen Qt
+cannot validate Finder integration, native menu placement, VoiceOver,
+trackpad behavior, code signing or notarization.
+
+## First pass
+
 Reviewed October 7, 2026, on the development branch after 1.0.0rc12.
 The scope covers all five main workspaces, all nine engineering editors (51
 sections), Settings, advanced requirements, comparison, file operations, worker

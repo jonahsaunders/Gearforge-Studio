@@ -15,11 +15,13 @@
   drawings, assembly instructions and checksums published as one atomic directory.
 - `calibration.py`: uncompensated coupon and separate dimensional fit estimation.
 - `viewer.py`: native software mesh projection and kinematic schematic view.
-- `app.py`: Qt desktop pages and one-shot QProcess background jobs.
+- `app.py` owns the Qt desktop, selection, deferred reports and one-shot QProcess jobs.
+- `workspace.py` provides the command finder, window switcher and catalog model.
+- `desktop_ui.py` shares document menus, report navigation and table copying across editors.
 - `cli.py`: headless batch commands and a JSON worker protocol.
 
 No network request is made during synthesis, preview, project loading or export.
-Supplier URLs open only in response to a user double-click in the catalog.
+Supplier URLs open only when the user activates a catalog row with Return or a double-click.
 
 ## Units and loads
 
@@ -50,7 +52,10 @@ ball-bearing L10 is preliminary and uses an approximate combined-load factor.
 Module choices are 0.8, 1, 1.25, 1.5, 2, 2.5 and 3 mm. Printed spur/helical tooth choices
 are enumerated from a fixed finite set from 18–100; per-stage ratios are at most 6:1.
 Face widths are 8, 12, 18 and 24 mm, with separate planetary templates. Two-stage
-search groups ratios and caps the number of source variants per ratio bucket.
+search groups ratios, caps each bucket at eight retained variants and binary
+searches the acceptable interval for the second ratio. Candidate IDs describe
+the original templates and inputs. Each occurrence of a template is copied
+independently before assigning speed, torque, bores and hub dimensions.
 User-visible scores are preference-weighted heuristics. Pareto flags refer to the
 first 80 ranked candidates, not to an exhaustive mathematical global frontier.
 

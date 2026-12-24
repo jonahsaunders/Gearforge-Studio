@@ -18,7 +18,11 @@ GearForge Studio brings gearbox search, 3D CAD, motion playback and nine enginee
 
 **[Get started](#install-and-launch)** · **[Features](#features)** · **[Engineering workspaces](#engineering-workspaces)** · **[Screenshot gallery](docs/GALLERY.md)** · **[Documentation](#documentation)**
 
-![GearForge Studio development app: a 12:1 hybrid gearbox, generated 3D assembly, ranked candidates and engineering checks](screenshots/desktop.png)
+![GearForge Studio showing the 12:1 hybrid assembly and sorted design shortlist](screenshots/studio-design.png)
+
+**On this development branch** · Open **Find Command** with Cmd/Ctrl+Shift+P, compare filtered designs, inspect the assembly in focus mode, or [test a different output load](docs/USER_GUIDE.md#motorload-and-power-sweep). The Windows download above is the previous release. [Desktop changes and verification](docs/GUI_AUDIT.md#second-pass)
+
+**Recalculate older designs with identical gear pairs in both stages.** Earlier versions could assign the second stage’s speed, torque and bore to the first. Regenerate and review the stage values, shaft fits and bill of materials before using a previous export.
 
 > **Current version: 1.0.0rc13 — engineering release candidate.** Supports prototype design and engineering studies. Final production gearbox load/life ratings remain unqualified. Synthetic examples illustrate the methods; they are not material allowables. [Scope and remaining work →](docs/PRODUCTION_QUALIFICATION.md)
 

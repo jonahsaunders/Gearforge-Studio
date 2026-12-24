@@ -90,3 +90,25 @@ def test_contact_ratio_known_pair():
 
 def test_cancellation(catalog,profile,light_requirements):
     with pytest.raises(InterruptedError):synthesize(light_requirements,profile,catalog,cancel=lambda:True)
+
+
+def test_repeated_printed_pair_keeps_bore_on_its_own_shaft(catalog):
+    from pathlib import Path
+    from gearforge.models import Project
+
+    project = Project.load(Path(__file__).parents[1] / "examples" / "helical-example.gearforge")
+    req = project.requirements
+    req.min_module_mm = req.max_module_mm = 1.25
+    result = synthesize(req, project.profile, catalog, limit=500)
+    twins = [c for c in result.candidates if len(c.stages) == 2 and
+             c.stages[0].driver.teeth == c.stages[1].driver.teeth and
+             c.stages[0].driven.teeth == c.stages[1].driven.teeth]
+    assert twins
+    for c in twins:
+        a, b = c.stages
+        assert a.driver is not b.driver and a.driven is not b.driven
+        assert a.driver.bore_mm == c.shafts[0]["diameter"] == 8
+        assert a.driven.bore_mm == b.driver.bore_mm == c.shafts[1]["diameter"] == 10
+        assert b.driven.bore_mm == c.shafts[2]["diameter"] == 10
+        assert "8 mm bore" in c.bom[0]["description"]
+        assert "10 mm bore" in c.bom[2]["description"]

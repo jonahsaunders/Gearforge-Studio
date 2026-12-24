@@ -43,12 +43,17 @@ class Catalog:
     def rows(self, query: str = "") -> list[dict]:
         rows = self.connection.execute("SELECT data FROM gears ORDER BY supplier, sku").fetchall()
         result = [json.loads(row[0]) for row in rows]
-        return [r for r in result if query.lower() in " ".join(map(str, r.values())).lower()]
+        if not query:
+            return result
+        term = query.casefold()
+        return [r for r in result if term in " ".join(map(str, r.values())).casefold()]
 
     def gears(self, supplier="", family="spur", currency="USD") -> list[GearSpec]:
         specs = []
-        for r in self.rows():
-            if r["family"] != family or (supplier and supplier.lower() not in r["supplier"].lower()):
+        rows = self.connection.execute("SELECT data FROM gears WHERE family=? ORDER BY supplier, sku", (family,))
+        for row in rows:
+            r = json.loads(row[0])
+            if supplier and supplier.lower() not in r["supplier"].lower():
                 continue
             specs.append(GearSpec(
                 teeth=r["teeth"], module_mm=r["module_mm"], width_mm=r["width_mm"], bore_mm=r["bore_mm"],

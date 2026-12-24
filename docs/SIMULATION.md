@@ -19,7 +19,10 @@ are stationary reference rings, not modeled rolling elements.
 The operating sweep computes motor torque by linear interpolation within a
 provided torque curve. No extrapolation is permitted. Without a curve it assumes
 constant input torque over .25–2 times design speed (limited to 100,000 rpm).
-For assumed efficiency eta and ratio R:
+The desktop and `gearforge sweep` accept 2–200 speed samples and an optional
+test load. Sweep JSON records `project_load_nm` and `test_load_nm`. Only the
+test load enters the margin and overload comparison. Standard design exports
+use the project load. The equations below use assumed efficiency eta and ratio R.
 
 - `omega = rpm * 2*pi/60`
 - `T_available_out = T_motor * R * eta`
@@ -35,7 +38,7 @@ not rerun every bearing, stress or temperature screen. Concepts use estimated
 ratios/efficiencies, with no 3D tooth animation or intersection check.
 
 The optional background mesh check builds real B-rep tooth solids and intersects
-mating gear pairs at 12 evenly spaced poses over one input revolution. The
+mating gear pairs at 3–48 evenly spaced poses over one input revolution (default 12). The
 report includes pair volumes and phases with a 0.05 mm³ reporting threshold.
 It does not cover a full assembly repeat cycle or continuously sweep contact;
 unsampled interference is possible. It examines tooth pairs, not housing motion,

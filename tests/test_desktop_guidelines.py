@@ -197,3 +197,21 @@ def test_main_adapts_to_narrow_workspace_and_retains_keyboard_focus(app, tmp_pat
     assert reopened.requirements_scroll.maximumWidth() > 440
     reopened.dirty = False
     reopened.close()
+
+
+def test_find_in_every_study_report_wraps_and_escape_keeps_document(editor, app):
+    window, _, _ = editor
+    window.show()
+    window.report.setPlainText('first load · second load')
+    dirty = window.dirty
+    window.find_report_action.trigger()
+    app.processEvents()
+    assert window.tabs.currentWidget() is window.report
+    window.report_query.setText("load")
+    QTest.keyClick(window.report_query, Qt.Key_Return)
+    assert window.report.textCursor().selectedText() == "load"
+    assert window.report.find_wrapped("load", backwards=True)
+    assert window.report.textCursor().selectionEnd() == len(window.report.toPlainText())
+    QTest.keyClick(window.report_query, Qt.Key_Escape)
+    assert window.isVisible() and window.report_find_bar.isHidden()
+    assert window.dirty == dirty

@@ -25,15 +25,30 @@ Install the app using the [quick start](../README.md#install-and-launch). This g
    Use **Advanced constraints** for peak/safety factors, bearing life, ratio
    tolerance, motor curve, module limits, shaft sizes and supplier filtering.
 4. Choose a ranking priority and select **Generate designs**.
-5. Select a candidate. Review its engineering checks, stage data, bill of
+5. Use **Designs** to filter the shortlist by Pareto status or export level and
+   order it by score, package volume, backlash, efficiency or available torque.
+   These controls only rearrange the displayed shortlist. They preserve the
+   original ranking and keep selections that remain visible. For a new search,
+   change the priority in the requirements and choose **Generate designs**.
+   Review the selected candidate’s engineering checks, stage data, bill of
    materials and assumptions. `PASS` means a modeled screen passed under those
    assumptions; `WARN` identifies an unverified condition.
 6. Select **Load 3D CAD** for a prototype family. Inspect tooth geometry, shafts,
    carrier where applicable, housing and exploded arrangement.
 7. Open **Simulation workspace** for the operating sweep and optional sampled
    tooth check. See the methods and limits below.
-8. Compare multiple rows using Ctrl/Cmd or Shift selection, calibrate dimensional
-   print compensation if needed, then export to a new directory.
+8. Select two to six rows with Cmd/Ctrl or Shift. Choose **Compare** and use
+   **Copy Comparison** to transfer the metrics and column headings to a spreadsheet.
+   Calibrate print compensation if needed, regenerate, then export to a new directory.
+
+**Search details** lists failed checks, including when a search finds no feasible
+designs. A candidate may fail multiple checks. Changing requirements or print
+settings disables stale exports and playback. Generate again to refresh results.
+
+If an older project repeats the same gear pair in both stages, recalculate it
+and replace any affected exports. Check each stage’s input speed and torque,
+shaft diameter, printed bore and bill of materials. A template ID can remain
+the same after a calculation correction.
 
 The default example targets **1200 rpm input, 100 rpm output, 0.08 N·m motor
 torque and 0.65 N·m required output**. Your resulting shortlist depends on the
@@ -67,6 +82,21 @@ autosave recovery; independent study files must be saved explicitly.
 | Close study window | Cmd+W | Ctrl+W |
 | Main workspace 1–5 | Cmd+1–5 | Ctrl+1–5 |
 | Settings | Cmd+, | Ctrl+, |
+| Find a command, section or field | Cmd+Shift+P | Ctrl+Shift+P |
+| Search the catalog, design report or a study report | Cmd+F | Ctrl+F |
+| Toggle assembly focus | Cmd+Shift+F | Ctrl+Shift+F |
+| Copy selected table rows with headings | Cmd+C | Ctrl+C |
+| Study section by position | Cmd+1–9 | Ctrl+1–9 |
+
+Choose **New Study** in the sidebar to start an analysis. The **Window** menu
+switches between the project and open studies. In **Find Command**, type words
+in any order, use the arrow keys and press Return. Unavailable calculation and
+file commands stay disabled. Report searches wrap at either end. In a study,
+press Escape in the search field to dismiss it.
+
+**File → Open Recent** remembers up to ten project paths locally in settings.
+**Clear Menu** removes the list. Autosave recovery files stay out of this list.
+Settings are included in data backups.
 
 Use **Settings** for System/Light/Dark appearance, 115% or 130% text and reduced
 motion. Charts and in-app reports follow the selected appearance. Forms and
@@ -99,7 +129,9 @@ relation for a fixed ring, sun input and carrier output, with planet spin and or
 | Time field | Seek using the current speed from time zero |
 | Step tooth | Advance one input-tooth pitch while paused |
 | Arrow keys / drag | Orbit the CAD view |
-| `+` / `−` / scroll | Zoom the CAD view |
+| `+` / `−` / scroll or trackpad pinch | Zoom the CAD view |
+| Camera | After loading CAD, select Isometric, Top, Front or Right |
+| Focus Assembly | Hide requirements and results to enlarge the preview |
 | `R` / Space | Reset view / toggle playback when the viewer has focus |
 | Reduce motion | Disable continuous play while retaining seek and stepping |
 
@@ -107,6 +139,23 @@ Playback scale changes display time, not the operating RPM used in the design.
 Bearings are stationary reference rings; rolling elements are not simulated.
 
 ### Motor/load and power sweep
+
+In **Simulation**, set **Test load** and choose 2–200 speed points (25 by
+default). The plot, load margins and overload count update together. Choose
+**Use project load** to return to the design requirement. Selecting another
+design also restores its project load. The test load affects this sweep only.
+It leaves the project, rankings and standard design export unchanged.
+**Export simulation data** includes both loads and any completed mesh check.
+
+To reproduce a sweep from the command line, use a new output filename.
+
+```bash
+gearforge sweep examples/12-to-1-hybrid.gearforge --points 50 --load-nm 0.9 --out sweep.json
+```
+
+Pass `--candidate ID` to recalculate a particular shortlisted design, or use
+the default top result. Use the same `--catalog` and `--limit` as the search.
+The batch command performs a speed sweep only and records a null mesh check.
 
 With a supplied motor curve, torque is interpolated only within its recorded
 speed range. The curve format is `[[rpm, torque_Nm], ...]`, with distinct speed
@@ -129,7 +178,7 @@ bearing or temperature screen.
 ### Sampled tooth intersections
 
 The optional cancellable background check builds real B-rep tooth solids and
-checks mating gear pairs at **12 discrete poses over one input revolution**.
+checks mating gear pairs at **3–48 discrete poses over one input revolution** (default 12).
 Its JSON evidence includes phases, pair overlap volumes and a 0.05 mm³ reporting
 threshold. A passing sample check does not cover continuous contact, unsampled
 interference or a complete assembly repeat cycle.
@@ -140,6 +189,10 @@ planetary load sharing. See [simulation methods](SIMULATION.md) and the
 [recorded example evidence](mesh-sampling-evidence.json).
 
 ## Component catalogs
+
+Type one or more search terms in any order, such as `KHK S45C 20`. Click a
+column header to sort by its values. Numeric columns use numeric ordering.
+Check the currency column before comparing prices.
 
 The seed catalog includes **six KHK gear records** with dimensional/rating facts,
 source URLs and retrieval dates. Price and stock are not fabricated. The generic

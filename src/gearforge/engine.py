@@ -5,14 +5,14 @@ No trained model, executable project data, or network access is required.
 """
 from __future__ import annotations
 
-import copy
 import hashlib
 import itertools
 import json
 import math
 import time
+from bisect import bisect_left, bisect_right
 from collections import Counter
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 from .catalog import BEARINGS, Catalog
 from .models import Candidate, Check, GearSpec, MODULES, PrintProfile, Requirements, SearchResult, Stage
@@ -38,7 +38,7 @@ def _pair(a, b, family):
     if a.teeth >= b.teeth:
         return None
     efficiency = (0.96 if family == "helical" else 0.95) if a.source == b.source == "catalog" else (0.91 if family == "helical" else 0.90)
-    return Stage(copy.deepcopy(a), copy.deepcopy(b), b.teeth / a.teeth, efficiency, (a.pitch_mm + b.pitch_mm) / 2)
+    return Stage(a, b, b.teeth / a.teeth, efficiency, (a.pitch_mm + b.pitch_mm) / 2)
 
 
 def _parallel_sets(req, profile, catalog):
@@ -62,30 +62,37 @@ def _parallel_sets(req, profile, catalog):
                 gears += [g for g in stock if g.module_mm == module]
                 if len(gears) > 400:
                     raise ValueError("More than 400 compatible source variants for one module. Narrow the supplier filter or import a smaller working catalog.")
-                pairs = []
-                for a, b in itertools.product(gears, gears):
-                    if family == "helical" and a.source == b.source == "print":
-                        b = copy.deepcopy(b)
-                        b.helix_deg = -a.helix_deg
-                    stage = _pair(a, b, family)
-                    if stage and stage.ratio <= 6:
-                        pairs.append(stage)
+                grouped = {}
+                two_stage = req.max_stages == 2 and family != "bevel"
                 tolerance = req.ratio_tolerance_percent / 100
-                for p in pairs:
-                    if abs(p.ratio / req.ratio - 1) <= tolerance:
-                        yield family, [p], "concept" if family == "bevel" else "prototype"
-                if req.max_stages == 2 and family != "bevel":
-                    # Search by ratio buckets rather than taking every Cartesian pair.
-                    grouped = {}
-                    for p in pairs:
-                        grouped.setdefault(round(p.ratio, 8), []).append(p)
-                    for r1, choices in sorted(grouped.items()):
-                        r2 = req.ratio / r1
-                        matching = [rr for rr in grouped if abs(rr / r2 - 1) <= tolerance]
-                        for rr in matching:
-                            for first in choices[:8]:
-                                for second in grouped[rr][:8]:
-                                    yield family, [first, second], "prototype"
+                for a, b in itertools.product(gears, gears):
+                    if a.teeth >= b.teeth or b.teeth > 6 * a.teeth:
+                        continue
+                    if family == "helical" and a.source == b.source == "print":
+                        b = replace(b, helix_deg=-a.helix_deg)
+                    stage = _pair(a, b, family)
+                    if not stage:
+                        continue
+                    if abs(stage.ratio / req.ratio - 1) <= tolerance:
+                        yield family, [stage], "concept" if family == "bevel" else "prototype"
+                    if two_stage:
+                        bucket = grouped.setdefault(round(stage.ratio, 8), [])
+                        if len(bucket) < 8:
+                            bucket.append(stage)
+                # The relative error increases monotonically with the second
+                # ratio. Bisect on the original expression to preserve inclusive
+                # floating-point boundaries without scanning every bucket.
+                ratios = sorted(grouped)
+                order = {r: i for i, r in enumerate(grouped)}
+                for r1 in ratios:
+                    target = req.ratio / r1
+                    def error(ratio):
+                        return ratio / target - 1
+                    low = bisect_left(ratios, -tolerance, key=error)
+                    high = bisect_right(ratios, tolerance, key=error)
+                    for r2 in sorted(ratios[low:high], key=order.get):
+                        for first, second in itertools.product(grouped[r1], grouped[r2]):
+                            yield family, [first, second], "prototype"
 
 
 def _planetary_sets(req, profile, catalog):
@@ -148,13 +155,22 @@ def _add_check(candidate, name, value, limit, unit, detail, maximum=True, warnin
     candidate.checks.append(Check(name, "warn" if warning and passes else ("pass" if passes else "fail"), round(value, 5), round(limit, 5), unit, detail))
 
 
-def _make_candidate(req, profile, family, source_stages, level):
-    stages = copy.deepcopy(source_stages)
+def _candidate_id(req, profile, family, stages):
+    # Preserve the canonical project identifier. These templates contain only
+    # dataclass fields and JSON values, so the encoder can read them directly.
+    signature = json.dumps({"family": family, "stages": stages, "mode": req.mode,
+                            "profile": profile, "requirements": req}, default=vars, sort_keys=True)
+    return hashlib.sha256(signature.encode()).hexdigest()[:12]
+
+
+def _make_candidate(req, profile, family, source_stages, level, candidate_id):
+    # Pair templates are read-only and can recur twice in a train. Each physical
+    # stage needs independent RPM, torque, hub and bore values, even in that case.
+    stages = [replace(s, driver=replace(s.driver), driven=replace(s.driven),
+                      planet=replace(s.planet) if s.planet else None) for s in source_stages]
     ratio = math.prod(s.ratio for s in stages)
     efficiency = math.prod(s.efficiency for s in stages)
-    signature = json.dumps({"family": family, "stages": [asdict(s) for s in stages], "mode": req.mode,
-                            "profile": asdict(profile), "requirements": asdict(req)}, sort_keys=True)
-    c = Candidate(hashlib.sha256(signature.encode()).hexdigest()[:12], family, stages, ratio, efficiency,
+    c = Candidate(candidate_id, family, stages, ratio, efficiency,
                   req.input_rpm / ratio, req.available_torque * ratio * efficiency, [], 0, None, export_level=level)
     # Input torque is calculated from the required output load, not from motor stall torque.
     rpm = req.input_rpm
@@ -411,11 +427,12 @@ def synthesize(req: Requirements, profile: PrintProfile, catalog: Catalog, limit
             if cancel and cancel():
                 raise InterruptedError("Search cancelled")
             evaluated += 1
-            c = _make_candidate(req, profile, family, stages, level)
+            candidate_id = _candidate_id(req, profile, family, stages)
+            if candidate_id in seen:
+                continue
+            c = _make_candidate(req, profile, family, stages, level, candidate_id)
             if c is None:
                 rejected["Bearing availability"] += 1
-                continue
-            if c.id in seen:
                 continue
             seen.add(c.id)
             if c.feasible:

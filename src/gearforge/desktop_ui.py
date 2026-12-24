@@ -6,11 +6,12 @@ from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractScrollArea, QApplication, QComboBox, QDialog, QDialogButtonBox,
     QFileDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenuBar,
-    QPushButton, QScrollArea, QTabWidget, QTableWidget, QTextBrowser, QTextEdit,
+    QPushButton, QScrollArea, QTabWidget, QTableView, QTableWidget, QTextBrowser, QTextEdit,
     QVBoxLayout, QWidget,
 )
 
 from .layouts import FlowLayout
+from .workspace import add_command_finder, section_commands, window_list
 
 
 def scroll_page(page):
@@ -42,6 +43,31 @@ def labeled_control_row(entries):
     return row
 
 
+def copy_table(view, all_rows=False):
+    """Copy selected rows and headers in display order, including empty cells."""
+    import csv
+    import io
+    model = view.model()
+    rows = range(model.rowCount()) if all_rows else sorted({i.row() for i in view.selectedIndexes()})
+    if not rows:
+        return
+    columns = [i for i in range(model.columnCount()) if not view.isColumnHidden(i)]
+    def cell(value):
+        text = "" if value is None else str(value)
+        if text.lstrip().startswith(("=", "+", "-", "@")):
+            try:
+                float(text)
+            except ValueError:
+                return "'" + text
+        return text
+    out = io.StringIO()
+    writer = csv.writer(out, delimiter="\t", lineterminator="\n")
+    writer.writerow([cell(model.headerData(col, Qt.Horizontal)) for col in columns])
+    for row in rows:
+        writer.writerow([cell(model.index(row, col).data()) for col in columns])
+    QApplication.clipboard().setText(out.getvalue())
+
+
 def add_edit_menu(bar):
     menu = bar.addMenu('Edit')
     entries = [('Undo', 'undo', QKeySequence.Undo), ('Redo', 'redo', QKeySequence.Redo),
@@ -52,6 +78,9 @@ def add_edit_menu(bar):
         action.setShortcut(shortcut)
         def invoke(checked=False, name=method):
             widget = QApplication.focusWidget()
+            if name == "copy" and isinstance(widget, QTableView):
+                copy_table(widget)
+                return
             callback = getattr(widget, name, None)
             if callable(callback):
                 callback()
@@ -59,6 +88,8 @@ def add_edit_menu(bar):
         def refresh(a=action, name=method):
             widget = QApplication.focusWidget()
             enabled = callable(getattr(widget, name, None))
+            if name == "copy" and isinstance(widget, QTableView):
+                enabled = widget.selectionModel().hasSelection()
             if name in ('cut', 'paste', 'undo', 'redo') and hasattr(widget, 'isReadOnly'):
                 enabled = enabled and not widget.isReadOnly()
             a.setEnabled(enabled)
@@ -239,7 +270,14 @@ class StudyDialog(QDialog):
         bar = QMenuBar(self)
         self.layout().setMenuBar(bar)
         file = bar.addMenu('File')
-        add_edit_menu(bar)
+        edit = add_edit_menu(bar)
+        self.find_command = add_command_finder(self, bar, edit, lambda: section_commands(self.tabs))
+        self._report_find_bar(edit)
+        view = bar.addMenu('View')
+        for i in range(self.tabs.count()):
+            action = view.addAction(self.tabs.tabText(i))
+            action.setShortcut(f"Ctrl+{i+1}")
+            action.triggered.connect(lambda checked=False, n=i: self.tabs.setCurrentIndex(n))
         study = bar.addMenu('Study')
         self.document_actions = {}
         self._button_actions = {}
@@ -290,7 +328,59 @@ class StudyDialog(QDialog):
         fullscreen.setShortcut(QKeySequence.FullScreen)
         fullscreen.triggered.connect(lambda: self.showNormal() if self.isFullScreen() else self.showFullScreen())
 
+        window_list(window, self)
+
+    def _report_find_bar(self, menu):
+        """A transient, keyboard-accessible find bar shared by all assessments."""
+        bar = QWidget()
+        row = QHBoxLayout(bar)
+        row.setContentsMargins(0, 0, 0, 0)
+        query = self.report_query = QLineEdit()
+        query.setPlaceholderText("Find in study report…")
+        query.setAccessibleName("Find in study report")
+        query.setClearButtonEnabled(True)
+        row.addWidget(query, 1)
+        status = QLabel()
+        row.addWidget(status)
+
+        def search(back=False):
+            found = self.report.find_wrapped(query.text(), back)
+            status.setText("" if found or not query.text() else "No matches")
+
+        def close():
+            bar.hide()
+            self.report.setFocus()
+
+        query.returnPressed.connect(search)
+        query.textChanged.connect(lambda: (status.clear(), self.report.find_wrapped("")))
+        for title, callback in [("Previous", lambda: search(True)), ("Next", lambda: search(False)), ("Done", close)]:
+            button = QPushButton(title)
+            button.setAutoDefault(False)
+            button.clicked.connect(callback)
+            row.addWidget(button)
+        self.layout().insertWidget(self.layout().indexOf(self.tabs), bar)
+        bar.hide()
+        self.tabs.currentChanged.connect(lambda _: bar.hide())
+        self.report.textChanged.connect(status.clear)
+
+        def show_find():
+            self.tabs.setCurrentWidget(self.report)
+            bar.show()
+            query.setFocus(Qt.ShortcutFocusReason)
+            query.selectAll()
+
+        find = menu.addAction("Find in Report…")
+        find.setShortcut(QKeySequence.Find)
+        find.triggered.connect(show_find)
+        self.find_report_action = find
+        self.report_find_bar = bar
+        query.installEventFilter(self)
+
     def eventFilter(self, watched, event):
+        if watched is getattr(self, "report_query", None) and event.type() == QEvent.KeyPress and event.key() == Qt.Key_Escape:
+            self.report_find_bar.hide()
+            self.report.setFocus()
+            return True
         if event.type() == QEvent.EnabledChange:
             for action in getattr(self, '_button_actions', {}).get(watched, []):
                 action.setEnabled(watched.isEnabled())
