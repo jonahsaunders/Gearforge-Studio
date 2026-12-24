@@ -1,10 +1,10 @@
 {
   "reference": "https://github.com/iamlikeme/rainflow",
-  "reference_version": "3.2.0",
+  "reference_version": "3.3.0",
   "license": "MIT, Copyright (c) 2018 Piotr Janiszewski; separately installed, not bundled",
   "provenance": "Original Apache-2.0 fixtures and adapter. Reference public API, independent Decimal arithmetic; no restricted standards or material data.",
   "scope": "Exact cycle extrema/half counts on finite concatenated histories; repeat acceleration compared with fully expanded signals; bounded Goodman/S-N/Miner arithmetic. No ASTM compliance or physical fatigue qualification.",
-  "two_sample_adapter": "Append an identical final endpoint; reference API otherwise omits two-sample histories. Zero-range reference cycles are discarded.",
+  "two_sample_adapter": "None. The reference handles two-sample histories directly. Zero-range reference cycles are discarded.",
   "comparisons": 25788,
   "maximum_relative_error": 2.5872587442897858e-15,
   "passed": true,

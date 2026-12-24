@@ -133,7 +133,7 @@ See [methods and reproduction](docs/ROOT_STRESS.md).
 
 The finite-history counter, bounded fatigue arithmetic, editor, adapter and
 synthetic fixtures are original Apache-2.0 work. A separate verification process
-uses [rainflow 3.2.0](https://pypi.org/project/rainflow/3.2.0/), MIT License,
+uses [rainflow 3.3.0](https://pypi.org/project/rainflow/3.3.0/), MIT License,
 Copyright (c) 2018 Piotr Janiszewski. Its installation retains
 [the license](https://github.com/iamlikeme/rainflow/blob/main/LICENSE.txt).
 No rainflow source/documentation, paid standard or restricted material data is

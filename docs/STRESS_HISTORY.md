@@ -3,7 +3,7 @@
 GearForge implements the cycle counter, arithmetic, editor, exports and fixtures
 as original Apache-2.0 code/data suitable for this public GitHub repository.
 No paid standard, restricted material table or private solver is required.
-The separate verification environment uses MIT-licensed `rainflow` 3.2.0; it is
+The separate verification environment uses MIT-licensed `rainflow` 3.3.0; it is
 not an application dependency. This work makes no ASTM, ISO or AGMA conformance claim.
 
 ## What this study covers
@@ -149,9 +149,8 @@ Use `reference-history/bin/python` on Linux/macOS. The reference subprocess impo
 `rainflow` only, expands finite histories and calls its public `extract_cycles` API.
 It does not import GearForge. The fixture covers 414 original histories, nested
 loops, plateaus, finite half cycles, changing block boundaries, repetitions and
-smooth signals. The reference omits two-sample histories, so the adapter appends
-an identical terminal sample in that case; this adds no stress excursion. It
-discards zero-range reference plateaus. That adaptation is recorded in the results.
+smooth signals. Version 3.3.0 counts two-sample histories directly. The adapter
+discards zero-range reference plateaus without changing the input samples.
 
 A separate original 60-digit Decimal implementation checks the tensile-only mean
 correction, log S-N interpolation and accumulated damage at three stress factors.
@@ -161,7 +160,7 @@ counts match the reference. These are algorithm checks, not fatigue experiments.
 The original synthetic 10,000-hour example represents 5,400,000,001 samples and
 produces damage approximately 0.1631041131 against an invented limit of 0.5.
 
-Reference: [rainflow 3.2.0 public API](https://pypi.org/project/rainflow/3.2.0/) and
+Reference: [rainflow 3.3.0 public API](https://pypi.org/project/rainflow/3.3.0/) and
 [MIT license](https://github.com/iamlikeme/rainflow/blob/main/LICENSE.txt), Copyright
 (c) 2018 Piotr Janiszewski. Its source/license remain in the separate installation.
 No third-party implementation, standard text or measured material table is bundled.

@@ -39,15 +39,11 @@ def reference(cases):
     # This process does not import GearForge or use its cycle-counting algorithm.
     import importlib.metadata
     import rainflow
-    if importlib.metadata.version('rainflow') != '3.2.0':
-        raise ValueError('Install pinned rainflow==3.2.0 in the reference environment')
+    if importlib.metadata.version('rainflow') != '3.3.0':
+        raise ValueError('Install pinned rainflow==3.3.0 in the reference environment')
     results = []
     for case in cases:
         signal = [v for values, repetitions in case['blocks'] for _ in range(repetitions) for v in values]
-        # The reference ignores a two-sample input. A terminal plateau preserves
-        # the physical path and gives its API enough samples to retain the endpoint.
-        if len(signal) == 2:
-            signal.append(signal[-1])
         counts = Counter()
         for span, mean, count, i, j in rainflow.extract_cycles(signal):
             if span:
@@ -130,11 +126,11 @@ def main():
         if not math.isclose(actual['damage'], expected_damage, rel_tol=1e-11, abs_tol=1e-14):
             failures.append(dict(factor=factor, actual=actual['damage'], expected=expected_damage))
         arithmetic.append(dict(stress_design_factor=factor, expected_cycles=expected_math, expected_damage=expected_damage))
-    report = dict(reference='https://github.com/iamlikeme/rainflow', reference_version='3.2.0',
+    report = dict(reference='https://github.com/iamlikeme/rainflow', reference_version='3.3.0',
         license='MIT, Copyright (c) 2018 Piotr Janiszewski; separately installed, not bundled',
         provenance='Original Apache-2.0 fixtures and adapter. Reference public API, independent Decimal arithmetic; no restricted standards or material data.',
         scope='Exact cycle extrema/half counts on finite concatenated histories; repeat acceleration compared with fully expanded signals; bounded Goodman/S-N/Miner arithmetic. No ASTM compliance or physical fatigue qualification.',
-        two_sample_adapter='Append an identical final endpoint; reference API otherwise omits two-sample histories. Zero-range reference cycles are discarded.',
+        two_sample_adapter='None. The reference handles two-sample histories directly. Zero-range reference cycles are discarded.',
         comparisons=comparisons, maximum_relative_error=maximum_relative_error, passed=not failures, failures=failures,
         cases=cases, arithmetic=arithmetic)
     content = json.dumps(report, indent=2, allow_nan=False)

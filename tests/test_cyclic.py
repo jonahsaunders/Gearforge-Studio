@@ -42,7 +42,7 @@ def test_repeated_block_keeps_finite_endpoints_and_runs_in_bounded_space():
 
 def test_saved_independent_reference():
     fixture = json.loads((Path(__file__).parent/'data/open_history_reference.json').read_text())
-    assert fixture['passed'] and fixture['reference_version'] == '3.2.0'
+    assert fixture['passed'] and fixture['reference_version'] == '3.3.0'
     for case in fixture['cases']:
         result = count_history([(list(v), n) for v, n in case['blocks']])
         assert [{k: c[k] for k in ('minimum_stress_mpa', 'maximum_stress_mpa', 'half_cycles')} for c in result['cycles']] == case['expected_cycles']
