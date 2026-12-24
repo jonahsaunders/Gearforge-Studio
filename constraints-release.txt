@@ -21,7 +21,7 @@ pyparsing==3.3.2
 fonttools==4.67.0
 typing_extensions==4.16.0
 PyInstaller==6.22.3
-pyinstaller-hooks-contrib==2026.8
+pyinstaller-hooks-contrib==2026.11
 pytest==9.1.1
 build==1.6.1
 setuptools==84.1.0
