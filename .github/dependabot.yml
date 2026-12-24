@@ -5,6 +5,17 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      qt-bindings:
+        patterns:
+          - "pyside6-essentials"
+          - "shiboken6"
+      cad-stack:
+        patterns:
+          - "cadquery"
+          - "cadquery-ocp"
+          - "cadquery-ocp-proxy"
+          - "vtk"
   - package-ecosystem: github-actions
     directory: /
     schedule:

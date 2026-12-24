@@ -12,6 +12,13 @@ CI and release builds audit all resolved runtime dependencies and fail on
 reported vulnerabilities. A clean scan is not a penetration test or a guarantee
 against unknown vulnerabilities or native-library issues.
 
+The current release pins use Pillow 13.0.0. As of December 24, 2026,
+[CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+has no patched release. GearForge does not call Pillow's ImageMath directly.
+The runtime audit continues to block releases. When a fix ships, update both
+`constraints-release.txt` and `scripts/requirements-shaft-reference.txt`,
+review the Pillow minimum in `pyproject.toml`, and rerun the audit and tests.
+
 rc3 also upgrades PySide6/Qt from 6.8.3 to 6.11.2 after reviewing
 https://wiki.qt.io/List_of_known_vulnerabilities_in_Qt_products . This addresses
 the older QtCore, SVG and related fixes present in that release. Native Qt

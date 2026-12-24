@@ -40,7 +40,7 @@ if sys.platform == "darwin":
         bundle_identifier="org.gearforge.studio",
         info_plist={"CFBundleName":"GearForge Studio","CFBundleDisplayName":"GearForge Studio",
             "CFBundleShortVersionString":version.split("rc")[0],"CFBundleVersion":macos_build,
-            "NSHighResolutionCapable":True,"LSMinimumSystemVersion":"14.0",
+            "NSHighResolutionCapable":True,"LSMinimumSystemVersion":"14.4",
             "NSHumanReadableCopyright":"GearForge Studio contributors. Apache-2.0.",
             "CFBundleDocumentTypes":[{"CFBundleTypeName":"GearForge project","CFBundleTypeRole":"Editor",
                 "LSHandlerRank":"Owner","CFBundleTypeExtensions":["gearforge"],

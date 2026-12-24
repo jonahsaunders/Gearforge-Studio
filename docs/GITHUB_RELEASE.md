@@ -47,7 +47,9 @@ Before publication, verify asset architectures, extract each archive, launch on
 the target system, check legal notices, and add signed/notarized replacements
 when available. The current workflow intentionally emits unsigned artifacts;
 it contains no placeholder signing keys or unverifiable signing claims.
-`macos-14` produces the runner's architecture, not a universal binary. Linux
+The `macos-15` runner builds for Apple silicon. The app declares macOS 14.4
+as its minimum to match [Qt 6.12](https://doc.qt.io/qt-6.12/macos.html).
+Verify the minimum on hardware before distributing the native build. Linux
 requires glibc 2.39+. Platform and signing evidence must be updated from actual
 CI/manual results, rather than treating these workflow files as proof of success.
 

@@ -9,6 +9,10 @@
 - Fix shared stage data when the same gear pair appears twice. Recalculate
   affected designs and regenerate their exports. First-stage speed, torque,
   printed bore, shaft checks and bill of materials can change under the same ID.
+- Update PySide6 and shiboken6 together to 6.12.1. The Mac app now requires
+  macOS 14.4 or later. Keep VTK at 9.6.2 for the current CadQuery build.
+- Update wslink, FontTools, Pillow and setuptools. See SECURITY.md for the
+  outstanding Pillow advisory and release check.
 
 # 1.0.0rc13 — 2026-10-07
 
